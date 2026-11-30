@@ -92,7 +92,9 @@ codex plugin add dream-of-the-red-chamber@redchamber-swarm
 
 ### WorkBuddy / CodeBuddy
 
-仓库提供 `.workbuddy-plugin/plugin.json` 和 `.codebuddy-plugin/plugin.json` 团队清单。WorkBuddy 可在专家中心导入 `plugin/plugin.json`，导入时保留完整仓库目录，让清单能找到角色、头像和 Skill。CodeBuddy 通过其插件导入界面使用对应清单。
+**WorkBuddy** 提供专家团召唤和自建能力。仓库附带团队清单、角色、头像和 Skill，供按 [WorkBuddy 专家团规范](https://open.workbuddy.cn/docs/expert-team) 集成。WorkBuddy 5.11 的普通对话可读取团队素材，协作需要在支持团队工具的会话中启动。
+
+**CodeBuddy IDE** 的团队导入需要 5.0 或更高版本。在设置中打开「团队 → 导入团队」，选择完整的解压目录，保留 `.codebuddy-plugin/plugin.json` 以及它引用的角色、头像和 Skill。安装后在会话中启用该团队。参见 [CodeBuddy 团队模式说明](https://www.codebuddy.cn/docs/ide/Features/Team)。
 
 团队协作需要客户端已登录、当前账号可调用模型，并能使用 `TeamCreate`、`Agent` 和 `SendMessage`。以实际建队和成员回传结果确认运行状态。
 
