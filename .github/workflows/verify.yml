@@ -22,6 +22,11 @@ jobs:
         with:
           python-version: "3.11"
       - uses: astral-sh/setup-uv@v6
+      - name: Check manifests and assets in the source archive
+        run: |
+          git archive --format=zip --output=release-check.zip HEAD
+          python -m zipfile -e release-check.zip release-check
+          python release-check/tests/test_package.py
       - name: CLI routing evaluations
         run: python skills/dream-team-workflow/scripts/run_evals.py
       - name: MCP stdio integration
