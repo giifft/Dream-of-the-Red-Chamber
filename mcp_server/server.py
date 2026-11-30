@@ -1,135 +1,39 @@
 #!/usr/bin/env python3
-"""
-红楼智数专家团 MCP Server
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["mcp==1.30.0"]
+# ///
+"""RedChamber-Swarm MCP server (stdio)."""
 
-提供 4 个核心工具，供 Codex、Claude、Cursor 等 MCP 兼容 AI 工具调用：
-1. sop_phase_check    — 检查当前项目 SOP 阶段完成状态
-2. learnings_search   — 检索自进化学习库（成功模式、踩坑记录、进化规约）
-3. workflow_route     — 根据用户需求判断应使用的工作流类型
-4. team_role_info     — 获取指定团队角色的详细信息
-
-启动方式：
-    python mcp_server/server.py
-    # 或通过 fastmcp run mcp_server/server.py
-"""
-
-import os
-import sys
-import json
 import re
+import sys
 from pathlib import Path
 from typing import Optional
 
 from mcp.server.fastmcp import FastMCP
 
-# 项目根目录
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-LEARNINGS_DIR = PROJECT_ROOT / "learnings"
-AGENTS_DIR = PROJECT_ROOT / "agents"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "skills" / "dream-team-workflow" / "scripts"))
+from mcp_server.sop import LEARNING_FILES, format_next, format_status, inspect_phases, project_root
+from route_workflow import WORKFLOW_NAMES, route_workflow
 
 mcp = FastMCP("红楼智数专家团")
 
 
-# ──────────────────────────────────────────────
-# 工具 1: SOP 阶段检查
-# ──────────────────────────────────────────────
-
-PHASES = {
-    "phase1": {"name": "需求分析", "role": "林黛玉", "order": 1, "optional": False},
-    "phase2": {"name": "UI/UX 设计", "role": "惜春", "order": 2, "optional": True},
-    "phase3": {"name": "AI 设计", "role": "妙玉", "order": 3, "optional": True},
-    "phase4": {"name": "ML 建模", "role": "香菱", "order": 4, "optional": True},
-    "phase5": {"name": "架构设计", "role": "贾宝玉", "order": 5, "optional": False},
-    "phase6": {"name": "编码实现", "role": "薛宝钗", "order": 6, "optional": False},
-    "phase7": {"name": "测试验证", "role": "紫鹃", "order": 7, "optional": False},
-    "phase8": {"name": "部署", "role": "探春", "order": 8, "optional": True},
-    "phase9": {"name": "交付总结", "role": "王熙凤", "order": 9, "optional": False},
-}
-
-
-def _check_prd_exists(target_dir: Optional[str] = None) -> bool:
-    root = Path(target_dir) if target_dir else PROJECT_ROOT
-    prd_indicators = ["prd", "PRD", "需求文档", "需求分析", "产品需求"]
-    for f in list(root.glob("*")) + list((root / "docs").glob("*") if (root / "docs").is_dir() else []):
-        if f.is_file() and any(ind in f.name for ind in prd_indicators):
-            return True
-    return False
-
-
-def _check_code_exists(target_dir: Optional[str] = None) -> bool:
-    root = Path(target_dir) if target_dir else PROJECT_ROOT
-    code_exts = {".py", ".js", ".ts", ".jsx", ".tsx", ".go", ".rs", ".java", ".html", ".css", ".vue"}
-    src_dirs = ["src", "app", "lib", "components", "pages", "api", "services", "utils"]
-    for d in src_dirs:
-        p = root / d
-        if p.is_dir():
-            for f in p.rglob("*"):
-                if f.suffix in code_exts:
-                    return True
-            break
-    for f in root.iterdir():
-        if f.is_file() and f.suffix in code_exts:
-            return True
-    return False
-
-
-def _check_tests_exist(target_dir: Optional[str] = None) -> bool:
-    root = Path(target_dir) if target_dir else PROJECT_ROOT
-    test_dirs = ["tests", "test", "__tests__", "spec"]
-    for d in test_dirs:
-        if (root / d).is_dir():
-            return True
-    for f in root.iterdir():
-        if f.is_file() and (f.name.startswith("test_") or ".test." in f.name or ".spec." in f.name):
-            return True
-    return False
-
-
-def _check_learnings_updated(target_dir: Optional[str] = None) -> bool:
-    root = Path(target_dir) if target_dir else PROJECT_ROOT
-    learnings = root / "learnings"
-    required = ["successful_patterns.md", "bad_cases.md", "evolution_log.md"]
-    return learnings.is_dir() and all((learnings / f).exists() for f in required)
-
-
 @mcp.tool()
 def sop_phase_check(target_dir: Optional[str] = None) -> str:
-    """检查当前项目的 SOP 各阶段完成状态。
+    """检查项目的 SOP 产物和验收状态。
 
     Args:
-        target_dir: 可选，要检查的项目目录路径。默认使用红楼专家团项目自身目录。
-
-    Returns:
-        各阶段状态表格，标注 ✅ 已完成 / ⬜ 未完成。
+        target_dir: 项目目录。可省略并使用 RED_CHAMBER_PROJECT_DIR 或插件目录。
     """
-    root = Path(target_dir) if target_dir else PROJECT_ROOT
-
-    statuses = {}
-    statuses["phase1"] = "✅" if _check_prd_exists(str(root)) else "⬜"
-    statuses["phase2"] = "⬜ (可选)"
-    statuses["phase3"] = "⬜ (可选)"
-    statuses["phase4"] = "⬜ (可选)"
-    statuses["phase5"] = "⬜"
-    statuses["phase6"] = "✅" if _check_code_exists(str(root)) else "⬜"
-    statuses["phase7"] = "✅" if _check_tests_exist(str(root)) else "⬜"
-    statuses["phase8"] = "⬜ (可选)"
-    statuses["phase9"] = "✅" if _check_learnings_updated(str(root)) else "⬜"
-
-    lines = ["📋 SOP 阶段状态", f"📁 项目: {root}", "", "阶段 | 角色 | 状态 | 必需"]
-    lines.append("-" * 50)
-    for pid, info in sorted(PHASES.items(), key=lambda x: x[1]["order"]):
-        req = "否" if info["optional"] else "是"
-        lines.append(f"{info['name']:<10} | {info['role']:<10} | {statuses[pid]:<12} | {req}")
-
-    # 建议下一阶段
-    for pid in sorted(PHASES.keys(), key=lambda x: PHASES[x]["order"]):
-        if "⬜" in statuses[pid] and not PHASES[pid]["optional"]:
-            lines.append(f"\n👉 建议进入: {PHASES[pid]['name']} ({PHASES[pid]['role']})")
-            break
-    else:
-        lines.append("\n✅ 所有必需阶段已完成")
-
-    return "\n".join(lines)
+    try:
+        root = project_root(target_dir)
+        statuses = inspect_phases(root)
+        return f"{format_status(root, statuses)}\n\n{format_next(statuses)}"
+    except (OSError, ValueError) as error:
+        return f"❌ {error}"
 
 
 # ──────────────────────────────────────────────
@@ -137,40 +41,44 @@ def sop_phase_check(target_dir: Optional[str] = None) -> str:
 # ──────────────────────────────────────────────
 
 @mcp.tool()
-def learnings_search(query: str, category: str = "all") -> str:
+def learnings_search(query: str, category: str = "all", target_dir: Optional[str] = None) -> str:
     """检索自进化学习库，查找历史成功模式、踩坑记录或进化规约。
 
     Args:
         query: 搜索关键词（中文或英文）
         category: 检索范围，可选值: "all"(全部), "success"(成功模式), "bad_cases"(踩坑记录), "evolution"(进化规约)
+        target_dir: 项目目录。可省略并使用 RED_CHAMBER_PROJECT_DIR 或插件目录。
     
     Returns:
         匹配的学习条目，包含编号、日期、描述。
     """
-    files = {
-        "success": LEARNINGS_DIR / "successful_patterns.md",
-        "bad_cases": LEARNINGS_DIR / "bad_cases.md",
-        "evolution": LEARNINGS_DIR / "evolution_log.md",
-    }
-
-    if category == "all":
-        targets = list(files.values())
-    elif category in files:
-        targets = [files[category]]
-    else:
+    try:
+        root = project_root(target_dir)
+    except (OSError, ValueError) as error:
+        return f"❌ {error}"
+    if category != "all" and category not in LEARNING_FILES:
         return f"❌ 无效分类: {category}，可选: all, success, bad_cases, evolution"
+
+    query = query.strip()
+    if not query:
+        return "❌ 请输入检索关键词"
+
+    selected = LEARNING_FILES.values() if category == "all" else [LEARNING_FILES[category]]
+    targets = [root / "learnings" / filename for filename, _ in selected]
+    if not any(path.is_file() for path in targets):
+        return f"📭 经验库暂无记录：{root / 'learnings'}"
 
     results = []
     query_lower = query.lower()
 
     for filepath in targets:
-        if not filepath.exists():
+        if not filepath.is_file():
             continue
         content = filepath.read_text(encoding="utf-8")
         # 按 ### 标题分割条目
-        entries = re.split(r"\n(?=### )", content)
+        entries = re.split(r"(?m)(?=^### )", content)
         for entry in entries:
-            if not entry.strip():
+            if not entry.startswith("### "):
                 continue
             if query_lower in entry.lower():
                 # 提取前 3 行作为摘要
@@ -190,119 +98,15 @@ def learnings_search(query: str, category: str = "all") -> str:
 # 工具 3: 工作流路由
 # ──────────────────────────────────────────────
 
-WORKFLOW_RULES = [
-    # (regex 模式列表, 工作流名称, 描述)
-    # 模式与 route_workflow.py WORKFLOW_RULES 语义对齐（route_workflow.py 匹配前
-    # 先 lower()，模式一律用小写；通配符语义如 .? / .* 保留 regex 写法）。
-    # 匹配方式：re.search(pattern, req_lower)，见 workflow_route()。
-
-    # BugFix 优先 — 与 route_workflow.py BUGFIX 组对齐（18个）
-    ([r"bug", r"修复", r"fix", r"报错", r"崩溃",
-      r"闪退", r"出错了", r"不能用了", r"403", r"404", r"500", r"error",
-      r"bad case", r"幻觉", r"漂移", r"跑不通", r"报错信息", r"编译失败"],
-     "🔧 BugFix 快捷路径", "明确 Bug 报告，非新功能"),
-
-    # 线上反馈 - LLMOps — 与 route_workflow.py LLMOPS 组对齐（9个）
-    ([r"线上", r"生产", r"生产环境", r"bad case", r"模型幻觉", r"模型漂移",
-      r"知识库更新", r"知识库增删", r"线上监控"],
-     "🔄 LLMOps 反馈闭环", "线上 Bad Case 反馈"),
-
-    # 安全加固专项 — 与 route_workflow.py AGILE_SEC 组对齐（10个）
-    ([r"4a", r"权限", r"鉴权", r"脱敏", r"越权",
-      r"安全漏洞", r"注入", r"sso", r"rbac", r"abac"],
-     "🎯 安全加固敏捷战队", "4A/脱敏/权限修复"),
-
-    # AI-Agent 战队专项 — 与 route_workflow.py AGILE_AGENT 组对齐（35个）
-    ([r"agent工作流", r"agent拓扑", r"工具注册", r"tool registry",
-      r"记忆架构", r"memory架构", r"checkpoint", r"状态持久化",
-      r"hitl", r"human.?in.?the.?loop", r"黄金轨迹", r"golden trajectory",
-      r"langgraph", r"autogen", r"crewai", r"agent评估",
-      r"agent工具开发", r"agent重构", r"多agent", r"agent协作",
-      r"agentops", r"agent.*可观测", r"agent.*护栏",
-      r"long.?running", r"长时.*agent", r"异步编排",
-      r"computer.?use", r"browser.?agent", r"浏览器操作",
-      r"agentic.*rag", r"graphrag", r"图检索",
-      r"inference.?time", r"reasoning.*model", r"推理时"],
-     "🤖 AI-Agent 战队", "Agent 拓扑设计、工具注册、记忆架构、HITL、AgentOps"),
-
-    # MCP Server 战队专项 — 与 route_workflow.py AGILE_MCP 组对齐（27个）
-    ([r"mcp", r"model context protocol", r"mcp server", r"mcp服务",
-      r"mcp服务器", r"fastmcp", r"mcp sdk", r"stdio",
-      r"streamable http", r"mcp工具", r"mcp tool",
-      r"mcp inspector", r"mcp transport", r"mcp传输",
-      r"oauth 2\.1", r"pkce", r"elicitation",
-      r"mcp registry", r"mcp注册", r"server\.json",
-      r"mcp-ui", r"mcp app", r"ui://", r"mcp 2026",
-      r"stateless", r"无状态", r"mcp无状态"],
-     "🔌 MCP Server 战队", "MCP 服务器开发、工具设计、传输协议、无状态协议"),
-
-    # AI/RAG 专项 — 与 route_workflow.py AGILE_AI 组对齐（11个）
-    ([r"prompt", r"rag", r"nl2sql", r"text.?to.?sql",
-      r"知识库", r"向量", r"embedding", r"检索",
-      r"幻觉", r"ai评估", r"agent"],
-     "🎯 AI-RAG 敏捷战队", "Prompt/RAG 调优，无大规模编码"),
-
-    # 数据建模专项 — 与 route_workflow.py AGILE_ML 组对齐（16个）
-    ([r"数据分析", r"数据清洗", r"eda", r"特征工程",
-      r"建模", r"机器学习", r"模型训练", r"训练集",
-      r"csv", r"excel", r"数据处理", r"数据画像",
-      r"可视化", r"bi", r"报表", r"统计"],
-     "🎯 算法建模敏捷战队", "数据清洗、特征工程、模型训练"),
-
-    # 大型项目 - 标准SOP — 与 route_workflow.py STANDARD 组对齐（17个）
-    ([r"电商平台", r"管理系统", r"平台架构", r"企业级", r"高并发", r"秒杀",
-      r"日活", r"微服务", r"多模块", r"前后端分离", r"架构设计",
-      r"部署方案", r"云原生", r"kubernetes", r"ci/cd", r"devops", r"容器化"],
-     "🏗️ 标准 SOP", "中大型全栈项目"),
-
-    # Spring AI 项目 — server.py 特有组（route_workflow.py 通过 STANDARD 组
-    # 的架构设计类关键词路由后，由架构师启用 Spring AI 选型；此处为 MCP 端
-    # 提供显式 Spring 技术栈识别，归入标准 SOP）
-    ([r"spring", r"spring ai", r"springai", r"spring boot", r"springboot", r"java"],
-     "🏗️ 标准 SOP", "Java/Spring AI 技术栈项目，架构师启用 Spring AI 选型"),
-
-    # 小型项目 - 快速模式 — 与 route_workflow.py QUICK 组对齐（16个）
-    ([r"帮我开发", r"开发一个", r"做一个", r"写一个",
-      r"贪吃蛇", r"todo", r"待办", r"笔记",
-      r"计算器", r"闹钟", r"小游戏", r"小工具",
-      r"cli", r"脚本", r"单页", r"landing"],
-     "⚡ 快速模式", "单页面/小工具/CLI/≤10文件"),
-]
-
-
 @mcp.tool()
 def workflow_route(requirement: str) -> str:
-    """根据用户需求描述，自动判断应使用哪种工作流。
+    """根据用户需求推荐工作流和参与角色。
 
     Args:
-        requirement: 用户需求描述（中文或英文）
-
-    Returns:
-        推荐的工作流类型、描述和路由理由。
+        requirement: 用户需求描述（中文或英文）。
     """
-    req_lower = requirement.lower()
-    scores = {}
-
-    for patterns, workflow, desc in WORKFLOW_RULES:
-        score = sum(1 for p in patterns if re.search(p, req_lower))
-        if score > 0:
-            scores[workflow] = (score, desc)
-
-    if not scores:
-        # 默认判断：短需求 → 快速模式，长需求 → 标准 SOP
-        if len(requirement) < 30:
-            return "⚡ 快速模式\n描述: 单页面/小工具/CLI/≤10文件\n理由: 需求简短，建议快速交付"
-
-        # 检查是否包含编码相关关键词
-        code_keywords = ["开发", "实现", "代码", "写", "build", "implement", "code", "create"]
-        if any(kw in req_lower for kw in code_keywords):
-            return "🏗️ 标准 SOP\n描述: 中大型全栈项目\n理由: 需求涉及编码实现，建议走完整 SOP 流程"
-
-        return "🏗️ 标准 SOP\n描述: 中大型全栈项目\n理由: 建议走完整 SOP 流程以确保质量"
-
-    # 取最高分
-    best = max(scores.items(), key=lambda x: x[1][0])
-    return f"{best[0]}\n描述: {best[1][1]}\n理由: 匹配关键词得分 {best[1][0]}"
+    workflow, description, roles = route_workflow(requirement)
+    return f"{WORKFLOW_NAMES[workflow]}\n描述: {description}\n涉及角色: {', '.join(roles)}"
 
 
 # ──────────────────────────────────────────────
@@ -414,9 +218,9 @@ SPRING_AI_GUIDE = {
         "框架": "Spring Boot 3.x + Spring AI 1.x",
         "依赖管理": "Maven/Gradle，`spring-ai-bom` 必须在 `<dependencyManagement>` 中声明版本",
         "核心模块": [
-            "`spring-ai-openai-spring-boot-starter` — 模型调用",
-            "`spring-ai-pgvector-spring-boot-starter` — pgvector 向量存储",
-            "`spring-ai-mcp-client-spring-boot-starter` — MCP Client 集成",
+            "`spring-ai-starter-model-openai` — 模型调用",
+            "`spring-ai-starter-vector-store-pgvector` — pgvector 向量存储",
+            "`spring-ai-starter-mcp-client` — MCP Client 集成",
         ],
         "向量存储选型": {
             "pgvector": "已有 PostgreSQL 的关系型场景",
@@ -431,13 +235,13 @@ SPRING_AI_GUIDE = {
         "Advisor链": "`QuestionAnswerAdvisor`（RAG 检索增强）+ `SafeGuardAdvisor`（内容安全过滤）链式调用",
         "VectorStore": "`@Bean VectorStore` 配置（pgvector / Redis Stack）",
         "Tool注册": "`@Tool` 函数注册，自动生成 JSON Schema 供 LLM 调用",
-        "MCP集成": "`spring-ai-mcp-client-spring-boot-starter` 集成外部 MCP Server",
+        "MCP集成": "`spring-ai-starter-mcp-client` 集成外部 MCP Server",
         "安全拦截": "Spring Security `SecurityFilterChain` 必须配置 JWT 解析 + 4A 权限拦截，API 路径按 `/api/**` 统一拦截",
     },
     "AI方案设计": {
         "ChatClient提示词": "设计 `ChatClient` 系统提示词与 `Advisor` 链编排方案",
         "Tool方案": "设计 `@Tool` 函数注册方案（含工具描述、参数 Record 定义、返回 Schema）",
-        "MCP集成方案": "设计 `spring-ai-mcp-client-spring-boot-starter` 集成方案以调用外部 MCP Server",
+        "MCP集成方案": "设计 `spring-ai-starter-mcp-client` 集成方案以调用外部 MCP Server",
     },
 }
 

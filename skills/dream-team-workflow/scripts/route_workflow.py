@@ -40,93 +40,18 @@ class WorkflowType:
     PARTIAL = "partial"       # 部分工作流
 
 
-# 工作流路由规则
-# 注意：本表是路由关键词的权威参考表（供 server.py 等外部实现对齐），
-# route_workflow() 的实际路由逻辑在 analyze_request() 的内联 patterns 中，
-# 两处必须保持语义一致。模式一律小写（匹配前先 lower()），通配符用 regex 语法。
-WORKFLOW_RULES = [
-    # BugFix 优先
-    (WorkflowType.BUGFIX, [
-        r"bug", r"报错", r"崩溃", r"闪退", r"出错了", r"不能用了",
-        r"403", r"404", r"500", r"error", r"fix", r"修复",
-        r"bad case", r"幻觉", r"漂移", r"跑不通", r"报错信息", r"编译失败"
-    ], "must_match_one"),
-
-
-    # 线上反馈 - LLMOps
-    (WorkflowType.LLMOPS, [
-        r"线上", r"生产", r"bad case", r"模型幻觉",
-        r"知识库更新", r"知识库增删", r"模型漂移",
-        r"线上监控", r"生产环境"
-    ], "must_match_one"),
-
-    # 安全加固专项
-    (WorkflowType.AGILE_SEC, [
-        r"4a", r"权限", r"鉴权", r"脱敏", r"越权",
-        r"安全漏洞", r"注入", r"sso", r"rbac", r"abac"
-    ], "must_match_one"),
-
-    # AI-Agent 战队专项
-    # 注意：需与"敏捷战队(AI)"区分——后者面向 Prompt/RAG，前者面向 Agent 本体
-    # 命中以下任一强信号即路由到 AI-Agent 战队
-    (WorkflowType.AGILE_AGENT, [
-        r"agent工作流", r"agent拓扑", r"工具注册", r"tool registry",
-        r"记忆架构", r"memory架构", r"checkpoint", r"状态持久化",
-        r"hitl", r"human.?in.?the.?loop", r"黄金轨迹", r"golden trajectory",
-        r"langgraph", r"autogen", r"crewai", r"agent评估",
-        r"agent工具开发", r"agent重构", r"多agent", r"agent协作",
-        r"agentops", r"agent.*可观测", r"agent.*护栏",
-        r"long.?running", r"长时.*agent", r"异步编排",
-        r"computer.?use", r"browser.?agent", r"浏览器操作",
-        r"agentic.*rag", r"graphrag", r"图检索",
-        r"inference.?time", r"reasoning.*model", r"推理时"
-    ], "must_match_one"),
-
-    # MCP Server 战队专项
-    # 命中以下任一强信号即路由到 MCP Server 战队
-    (WorkflowType.AGILE_MCP, [
-        r"mcp", r"model context protocol", r"mcp server", r"mcp服务",
-        r"mcp服务器", r"fastmcp", r"mcp sdk", r"stdio",
-        r"streamable http", r"mcp工具", r"mcp tool",
-        r"mcp inspector", r"mcp transport", r"mcp传输",
-        r"oauth 2\.1", r"pkce", r"elicitation",
-        r"mcp registry", r"mcp注册", r"server\.json",
-        r"mcp-ui", r"mcp app", r"ui://", r"mcp 2026",
-        r"stateless", r"无状态", r"mcp无状态"
-    ], "must_match_one"),
-
-    # AI/RAG 专项
-    (WorkflowType.AGILE_AI, [
-        r"prompt", r"rag", r"nl2sql", r"text.?to.?sql",
-        r"知识库", r"向量", r"embedding", r"检索",
-        r"幻觉", r"ai评估", r"agent"
-    ], "must_match_one"),
-
-    # 数据建模专项
-    (WorkflowType.AGILE_ML, [
-        r"数据分析", r"数据清洗", r"eda", r"特征工程",
-        r"建模", r"机器学习", r"模型训练", r"训练集",
-        r"csv", r"excel", r"数据处理", r"数据画像",
-        r"可视化", r"bi", r"报表", r"统计"
-    ], "must_match_one"),
-
-    # 大型项目 - 标准SOP
-    (WorkflowType.STANDARD, [
-        r"电商平台", r"管理系统", r"平台架构", r"企业级",
-        r"高并发", r"秒杀", r"日活", r"微服务",
-        r"多模块", r"前后端分离", r"架构设计",
-        r"部署方案", r"云原生", r"kubernetes",
-        r"ci/cd", r"devops", r"容器化"
-    ], "must_match_one"),
-
-    # 小型项目 - 快速模式
-    (WorkflowType.QUICK, [
-        r"帮我开发", r"开发一个", r"做一个", r"写一个",
-        r"贪吃蛇", r"todo", r"待办", r"笔记",
-        r"计算器", r"闹钟", r"小游戏", r"小工具",
-        r"cli", r"脚本", r"单页", r"landing"
-    ], "must_match_one"),
-]
+WORKFLOW_NAMES = {
+    WorkflowType.QUICK: "⚡ 快速模式",
+    WorkflowType.BUGFIX: "🔧 BugFix 快捷路径",
+    WorkflowType.AGILE_AI: "🎯 敏捷战队(AI-RAG)",
+    WorkflowType.AGILE_ML: "🎯 敏捷战队(算法建模)",
+    WorkflowType.AGILE_SEC: "🎯 敏捷战队(安全加固)",
+    WorkflowType.AGILE_AGENT: "🤖 AI-Agent 战队",
+    WorkflowType.AGILE_MCP: "🔌 MCP Server 战队",
+    WorkflowType.STANDARD: "🏗️ 标准 SOP",
+    WorkflowType.LLMOPS: "🔄 LLMOps 反馈闭环",
+    WorkflowType.PARTIAL: "📋 部分工作流",
+}
 
 
 def analyze_request(request: str) -> Dict:
@@ -147,7 +72,10 @@ def analyze_request(request: str) -> Dict:
     }
 
     # 检测 Bug 报告
-    bug_patterns = [r"bug", r"报错", r"崩溃", r"出错了", r"403", r"404", r"error"]
+    bug_patterns = [
+        r"\bbug\b", r"\bfix\b", r"修复", r"报错", r"崩溃", r"闪退", r"出错了",
+        r"不能用了", r"跑不通", r"编译失败", r"\b(?:403|404|500)\b", r"\berror\b",
+    ]
     for pattern in bug_patterns:
         if re.search(pattern, request_lower):
             features["has_bug_report"] = True
@@ -238,7 +166,10 @@ def analyze_request(request: str) -> Dict:
             break
 
     # 检测 LLMOps 反馈
-    llmops_patterns = [r"线上", r"生产环境", r"bad case", r"模型幻觉", r"知识库更新"]
+    llmops_patterns = [
+        r"线上", r"生产环境", r"bad case", r"模型幻觉", r"模型漂移",
+        r"知识库更新", r"知识库增删",
+    ]
     for pattern in llmops_patterns:
         if re.search(pattern, request_lower):
             features["is_llmops_feedback"] = True
@@ -294,6 +225,13 @@ def route_workflow(request: str) -> Tuple[str, str, List[str]]:
             WorkflowType.AGILE_MCP,
             "MCP Server 战队：MCP工具设计 → 服务器架构 → 代码实现 → Inspector测试+评测",
             ["AI工程师", "架构师", "工程师", "QA工程师"]
+        )
+
+    if re.search(r"\bspring(?:[ -]?(?:ai|boot))?\b", request, re.IGNORECASE):
+        return (
+            WorkflowType.STANDARD,
+            "标准SOP + Spring AI：架构师启用 Spring AI 选型 → 编码实现 → QA",
+            ["产品经理", "AI工程师", "架构师", "工程师", "QA工程师"]
         )
 
     # AI/RAG 专项
@@ -382,20 +320,8 @@ def print_workflow_recommendation(request: str) -> None:
     """打印工作流推荐结果"""
     workflow_type, description, roles = route_workflow(request)
 
-    workflow_names = {
-        WorkflowType.QUICK: "⚡ 快速模式",
-        WorkflowType.BUGFIX: "🔧 BugFix 快捷路径",
-        WorkflowType.AGILE_AI: "🎯 敏捷战队(AI-RAG)",
-        WorkflowType.AGILE_ML: "🎯 敏捷战队(算法建模)",
-        WorkflowType.AGILE_SEC: "🎯 敏捷战队(安全加固)",
-        WorkflowType.AGILE_AGENT: "🤖 AI-Agent 战队",
-        WorkflowType.AGILE_MCP: "🔌 MCP Server 战队",
-        WorkflowType.STANDARD: "🏗️ 标准 SOP",
-        WorkflowType.LLMOPS: "🔄 LLMOps 反馈闭环",
-        WorkflowType.PARTIAL: "📋 部分工作流",
-    }
 
-    wf_name = workflow_names.get(workflow_type, workflow_type)
+    wf_name = WORKFLOW_NAMES[workflow_type]
     roles_str = ", ".join(roles)
 
     # 按显示宽度对齐（中文占2列），内框内容宽度 48

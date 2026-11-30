@@ -82,7 +82,10 @@ skills/dream-team-workflow/learnings/evolution_log.md
 skills/dream-team-workflow/learnings/checkpoint.json
 
 # Local-only config (contains machine-specific paths, not for distribution)
-.agents/
+.agents/*
+!/.agents/plugins/
+/.agents/plugins/*
+!/.agents/plugins/marketplace.json
 settings.json
 
 

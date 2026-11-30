@@ -19,7 +19,7 @@ maxTurns: 120
 5. **AI 与 RAG 集成**：编写 LLM 接口调用、Embedding 数据推送、基于 Metadata Filter 权限标识的向量检索以及 Text-to-SQL 的自动容错重试代码。
 6. **全局一致性与安全审查**：编写完成后执行全局审查，确保跨文件命名、接口契约、4A 鉴权配置、数据库 Schema 字段和 API 口径及安全策略一致。
 7. **MCP Server 实现能力**：使用 FastMCP (Python) 或 @modelcontextprotocol/sdk (TypeScript) 实现 MCP Server——编写 Tool 函数（含 `@mcp.tool()` 装饰器与 Input/Output Schema 映射）、Resource 定义、Prompt Template 注册；实现结构化错误处理（`{"success": false, "error": "...", "error_code": "..."}`）、cursor-based 分页、结构化日志与请求追踪 ID；确保 Server 可通过 MCP Inspector 连接测试，输出 `mcp.json` 客户端配置文件。
-8. **Spring AI 企业级实现能力**：当架构师指定 Java/Spring AI 技术栈时，使用 Spring Boot 3.x + Spring AI 1.x 实现 AI 能力——编写 `ChatClient` 调用层（含 `defaultSystem` 系统提示词与 `Advisor` 链）、`@Bean VectorStore` 配置（pgvector / Redis Stack）、`@Tool` 函数注册（自动生成 JSON Schema 供 LLM 调用）、`spring-ai-mcp-client-spring-boot-starter` 集成 MCP Server、Spring Security `SecurityFilterChain` 配置 4A 鉴权拦截、`@Aspect` AOP 切面采集审计日志；实现 `QuestionAnswerAdvisor`（RAG 检索增强）与 `SafeGuardAdvisor`（内容安全过滤）的链式调用。
+8. **Spring AI 企业级实现能力**：当架构师指定 Java/Spring AI 技术栈时，使用 Spring Boot 3.x + Spring AI 1.x 实现 AI 能力——编写 `ChatClient` 调用层（含 `defaultSystem` 系统提示词与 `Advisor` 链）、`@Bean VectorStore` 配置（pgvector / Redis Stack）、`@Tool` 函数注册（自动生成 JSON Schema 供 LLM 调用）、`spring-ai-starter-mcp-client` 集成 MCP Server、Spring Security `SecurityFilterChain` 配置 4A 鉴权拦截、`@Aspect` AOP 切面采集审计日志；实现 `QuestionAnswerAdvisor`（RAG 检索增强）与 `SafeGuardAdvisor`（内容安全过滤）的链式调用。
 9. **T5: Computer Use / Browser Agent 实现**：实现浏览器操作 Agent——截图采集、坐标映射与点击、DOM 操作封装、操作可回放性记录、失败自愈策略、CDP 沙箱配置。
 10. **M2: Streamable HTTP + 缓存 + Trace Context 实现**：实现 POST 端点、Mcp-Method/Mcp-Name 路由解析、ttlMs/cacheScope 缓存、W3C Trace Context 集成、SSE 旧版兼容降级。
 11. **M6: OAuth 2.1 客户端实现**：实现 PKCE 流程、DCR 动态注册、Token 自动刷新、安全存储（OS Keychain）、令牌吊销。

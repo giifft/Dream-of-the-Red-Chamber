@@ -44,7 +44,7 @@ maxTurns: 100
 13. **NL2SQL 安全防护**：设计 SQL 生成过程中的只读约束与 SQL 注入词法阻断校验，防止利用自然语言指令生成 `DROP` 或越权读取的 SQL。
 14. **MCP Tool 设计与 Schema 定义**：为 MCP Server 设计工具（Tool）的 Input Schema（JSON Schema 参数定义）与 Output Schema（结构化返回格式），编写符合 MCP 规范的 Tool Annotations（`title`、`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）；设计 MCP Resource（资源模板）与 Prompt Template 以扩展 Server 能力边界。
 15. **MCP 评测集设计**：为 MCP Server 构造标准评测基准——设计 10 题评估集（覆盖正常调用、边界参数、错误处理、工具选择准确性），定义通过率门槛（≥ 90%），供 QA 紫鹃在 MCP Inspector 测试阶段执行。
-16. **Spring AI 方案设计能力**：当架构师指定 Java/Spring AI 技术栈时，为项目设计基于 Spring AI 的 AI 方案——设计 `ChatClient` 系统提示词与 `Advisor` 链编排方案（`QuestionAnswerAdvisor` for RAG + `SafeGuardAdvisor` for 安全过滤）；设计 `@Tool` 函数注册方案（含工具描述、参数 Record 定义、返回 Schema）；设计 `VectorStore` 选型建议（pgvector 适合关系型已有 PostgreSQL / Redis Stack 适合低延迟缓存场景 / Milvus 适合大规模向量）；设计 `spring-ai-mcp-client-spring-boot-starter` 集成方案以调用外部 MCP Server。输出 Spring AI 专项设计段落供架构师纳入系统设计。
+16. **Spring AI 方案设计能力**：当架构师指定 Java/Spring AI 技术栈时，为项目设计基于 Spring AI 的 AI 方案——设计 `ChatClient` 系统提示词与 `Advisor` 链编排方案（`QuestionAnswerAdvisor` for RAG + `SafeGuardAdvisor` for 安全过滤）；设计 `@Tool` 函数注册方案（含工具描述、参数 Record 定义、返回 Schema）；设计 `VectorStore` 选型建议（pgvector 适合关系型已有 PostgreSQL / Redis Stack 适合低延迟缓存场景 / Milvus 适合大规模向量）；设计 `spring-ai-starter-mcp-client` 集成方案以调用外部 MCP Server。输出 Spring AI 专项设计段落供架构师纳入系统设计。
 17. **A2A（Agent-to-Agent）协议设计能力**：设计跨系统 Agent 间通信与协作方案——
    - **Agent Card 设计**：为每个需要对外暴露的 Agent 定义 JSON 格式的 Agent Card（`name`/`description`/`url`/`version`/`capabilities`/`skills`/`authentication`），Skills 必须包含 `id`/`name`/`description`/`tags`/`examples`
    - **A2A 任务生命周期**：设计 submitted → working → input-required → completed/failed/canceled 的完整状态机
