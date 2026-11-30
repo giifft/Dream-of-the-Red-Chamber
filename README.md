@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Type: Multi-Agent](https://img.shields.io/badge/Type-Multi--Agent-blue.svg)](#)
-[![Version](https://img.shields.io/badge/Version-1.9.5-brightgreen.svg)](https://github.com/giifft/Dream-of-the-Red-Chamber/releases/tag/v1.9.5)
+[![Version](https://img.shields.io/badge/Version-1.9.6-brightgreen.svg)](https://github.com/giifft/Dream-of-the-Red-Chamber/releases)
 [![Platform](https://img.shields.io/badge/Platform-WorkBuddy%20%7C%20Codex%20%7C%20CodeBuddy-orange.svg)](#)
 [![MCP Server](https://img.shields.io/badge/MCP-Server-green.svg)](#mcp-server)
 [![Spring AI](https://img.shields.io/badge/Spring%20AI-Supported-brightgreen.svg)](#mcp-server)
@@ -71,7 +71,7 @@ flowchart LR
 先从 [Releases](https://github.com/giifft/Dream-of-the-Red-Chamber/releases) 下载并解压源码，或检出固定版本：
 
 ```bash
-git clone --branch v1.9.5 https://github.com/giifft/Dream-of-the-Red-Chamber.git
+git clone --branch v1.9.6 https://github.com/giifft/Dream-of-the-Red-Chamber.git
 cd Dream-of-the-Red-Chamber
 ```
 
@@ -86,11 +86,15 @@ codex plugin marketplace add .
 codex plugin add dream-of-the-red-chamber@redchamber-swarm
 ```
 
-新开 Codex 会话，使用插件中的 `red-chamber-codex` Skill。可用「请调用 `team_role_info` 查询紫鹃」检查 MCP 工具列表。桌面应用内如未看到新插件，重启应用后再检查。
+新开 Codex 会话，使用插件中的 `red-chamber-codex` Skill。可用「请通过 `redchamber-swarm` 的 `team_role_info` 查询紫鹃」验证连接。桌面应用内如未看到新插件，重启应用后再检查。
+
+从 v1.9.5 升级时，在已登记为市场来源的本地目录检出新版本，再运行上面的 `codex plugin add` 命令。v1.9.6 的 Codex 注册名为 `redchamber-swarm`。若仍保留旧版或手动配置的 `red-chamber`，可以在新会话中按注册名选用新版。
 
 ### WorkBuddy / CodeBuddy
 
 仓库提供 `.workbuddy-plugin/plugin.json` 和 `.codebuddy-plugin/plugin.json` 团队清单。WorkBuddy 可在专家中心导入 `plugin/plugin.json`，导入时保留完整仓库目录，让清单能找到角色、头像和 Skill。CodeBuddy 通过其插件导入界面使用对应清单。
+
+团队协作需要客户端已登录、当前账号可调用模型，并能使用 `TeamCreate`、`Agent` 和 `SendMessage`。以实际建队和成员回传结果确认运行状态。
 
 ### Claude Desktop / Cursor
 
@@ -198,6 +202,7 @@ SOP 会识别 PRD、架构文档和代码。QA 与交付验收依据当前项目
 
 | 版本 | 日期 | 要点 |
 |------|------|------|
+| v1.9.6 | 待发布 | Codex 采用独立 MCP 注册名，支持与旧版入口并存 |
 | v1.9.5 | 2026-11-30 | 修复 MCP 安装与跨目录启动，统一 CLI/MCP 路由和 SOP 检查，按项目检索经验，更新 Spring AI 依赖与 MIT 许可证入口 |
 | v1.9.4 | 2026-07-31 | 第八轮审计：server.py WORKFLOW_RULES 改用 regex 匹配（修复通配符语义丢失 + human-in-the-loop 空格变体漏匹配）；route_workflow.py 死代码大写关键词修正（4A/SSO/RBAC/ABAC/HITL → 小写）；team-core.md 补 4 章节（274→325 行）；red-chamber-codex/SKILL.md 补 3 章节（284→323 行）；章节覆盖率 100% |
 | v1.9.3 | 2026-07-30 | 第六轮审计：server.py 关键词与 route_workflow.py 10 组精确对齐；三份 plugin.json 统一；red-chamber-codex/SKILL.md 补 8 章节（153→284 行）；team-core.md 补 5 敏捷战队+管理章节（194→274 行） |

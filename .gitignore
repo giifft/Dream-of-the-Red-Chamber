@@ -94,3 +94,6 @@ dist/
 
 # 外发交付物（仅本地保存，不入库）
 deliverables/
+
+# Local QA and delivery status for this checkout
+/.red-chamber-sop.json

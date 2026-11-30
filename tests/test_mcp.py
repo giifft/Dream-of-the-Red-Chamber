@@ -28,7 +28,8 @@ CLI = ROOT / "scripts/check_sop_phase.py"
 class MCPIntegrationTest(unittest.IsolatedAsyncioTestCase):
     async def test_manifest_and_public_tools(self):
         manifest = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))
-        command = manifest["mcpServers"]["red-chamber"]
+        self.assertEqual(set(manifest["mcpServers"]), {"redchamber-swarm"})
+        command = manifest["mcpServers"]["redchamber-swarm"]
 
         with tempfile.TemporaryDirectory(prefix="red chamber project ") as directory:
             project = Path(directory)

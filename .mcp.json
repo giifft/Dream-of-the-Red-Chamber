@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "red-chamber": {
+    "redchamber-swarm": {
       "type": "stdio",
       "command": "uv",
       "args": ["run", "--no-project", "--script", "mcp_server/server.py"],
