@@ -142,7 +142,8 @@ python3 scripts/check_sop_phase.py --target-dir "/path/to/project" --next
 # 从本仓库的 Git 记录提取经验（预览）
 python3 scripts/learnings_summary.py --dry-run
 
-# 验证 16 条 CLI 路由用例和实际 MCP stdio 调用
+# 验证发布清单、CLI 路由和 MCP stdio 调用
+python3 tests/test_package.py
 python3 skills/dream-team-workflow/scripts/run_evals.py
 uv run --no-project --script tests/test_mcp.py
 ```
@@ -202,7 +203,7 @@ SOP 会识别 PRD、架构文档和代码。QA 与交付验收依据当前项目
 
 | 版本 | 日期 | 要点 |
 |------|------|------|
-| v1.9.6 | 待发布 | Codex 采用独立 MCP 注册名，支持与旧版入口并存 |
+| v1.9.6 | [Release](https://github.com/giifft/Dream-of-the-Red-Chamber/releases/tag/v1.9.6) | Codex 采用独立 MCP 注册名，支持与旧版入口并存。CI 验证源码包内的插件清单与资源 |
 | v1.9.5 | 2026-11-30 | 修复 MCP 安装与跨目录启动，统一 CLI/MCP 路由和 SOP 检查，按项目检索经验，更新 Spring AI 依赖与 MIT 许可证入口 |
 | v1.9.4 | 2026-07-31 | 第八轮审计：server.py WORKFLOW_RULES 改用 regex 匹配（修复通配符语义丢失 + human-in-the-loop 空格变体漏匹配）；route_workflow.py 死代码大写关键词修正（4A/SSO/RBAC/ABAC/HITL → 小写）；team-core.md 补 4 章节（274→325 行）；red-chamber-codex/SKILL.md 补 3 章节（284→323 行）；章节覆盖率 100% |
 | v1.9.3 | 2026-07-30 | 第六轮审计：server.py 关键词与 route_workflow.py 10 组精确对齐；三份 plugin.json 统一；red-chamber-codex/SKILL.md 补 8 章节（153→284 行）；team-core.md 补 5 敏捷战队+管理章节（194→274 行） |
